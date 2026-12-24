@@ -1,4 +1,7 @@
 {
+  "redirects": [
+    { "source": "/", "destination": "/devtrack/", "permanent": false }
+  ],
   "rewrites": [
     { "source": "/devtrack/assets/(.*)", "destination": "/assets/$1" },
     { "source": "/devtrack/(.*)", "destination": "/index.html" },
