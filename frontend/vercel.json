@@ -1,0 +1,7 @@
+{
+  "rewrites": [
+    { "source": "/devtrack/assets/(.*)", "destination": "/assets/$1" },
+    { "source": "/devtrack/(.*)", "destination": "/index.html" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
