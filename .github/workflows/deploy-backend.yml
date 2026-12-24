@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 env:
-  GCP_REGION: ${{ vars.GCP_REGION || 'asia-south1' }}
+  GCP_REGION: ${{ vars.GCP_REGION || 'asia-southeast1' }}
   AR_REPO: ${{ vars.AR_REPO || 'devtrack' }}
   SERVICE_NAME: ${{ vars.CLOUD_RUN_SERVICE || 'devtrack-backend' }}
 
@@ -66,8 +66,8 @@ jobs:
             DB_PASSWORD=${{ secrets.DB_PASSWORD }}
             DB_SSL_MODE=VERIFY_IDENTITY
             SPRING_FLYWAY_ENABLED=${{ vars.SPRING_FLYWAY_ENABLED || 'false' }}
-            ALLOWED_ORIGINS=${{ vars.ALLOWED_ORIGINS || 'https://devtracker.tech' }}
-            FRONTEND_BASE_URL=${{ vars.FRONTEND_BASE_URL || 'https://devtracker.tech' }}
+            ALLOWED_ORIGINS=${{ vars.ALLOWED_ORIGINS || 'https://devtracker.tech,https://www.devtracker.tech' }}
+            FRONTEND_BASE_URL=${{ vars.FRONTEND_BASE_URL || 'https://www.devtracker.tech' }}
             BACKEND_BASE_URL=${{ vars.BACKEND_BASE_URL || 'https://api.devtracker.tech' }}
             DEVTRACK_JWT_SECRET=${{ secrets.DEVTRACK_JWT_SECRET }}
             DEVTRACK_MAIL_PROVIDER=resend
