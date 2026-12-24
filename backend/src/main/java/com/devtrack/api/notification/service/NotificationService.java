@@ -9,6 +9,7 @@ import com.devtrack.api.notification.repository.UserNotificationPreferencesRepos
 import com.devtrack.api.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -132,10 +133,14 @@ public class NotificationService {
         return allowed;
     }
 
+    @Autowired
+    private com.devtrack.api.services.ResendEmailClient resendEmailClient;
+
     private void dispatchWithRetry(NotificationType type, List<String> to, List<String> cc, String subject, String htmlContent) {
-        if (sendNotificationUrl == null || sendNotificationUrl.isBlank() || 
-            (!sendNotificationUrl.startsWith("http://") && !sendNotificationUrl.startsWith("https://"))) {
-            log.warn("Skipping email notification dispatch to {}: send.notification.url is not configured or invalid ({})", to, sendNotificationUrl);
+        boolean useResend = resendEmailClient != null && resendEmailClient.isEnabled();
+        if (!useResend && (sendNotificationUrl == null || sendNotificationUrl.isBlank() ||
+            (!sendNotificationUrl.startsWith("http://") && !sendNotificationUrl.startsWith("https://")))) {
+            log.warn("Skipping email notification dispatch to {}: neither Resend (RESEND_API_KEY) nor send.notification.url is configured", to);
             return;
         }
 
@@ -154,25 +159,29 @@ public class NotificationService {
                 if (cc != null && !cc.isEmpty()) {
                     emailRequestVo.setCc(String.join(",", cc));
                 }
-                emailRequestVo.setSender(testingSender != null ? testingSender : "noreply@devtrack.com");
-                emailRequestVo.setReplyTo(testingSender != null ? testingSender : "noreply@devtrack.com");
+                emailRequestVo.setSender(testingSender != null ? testingSender : "noreply@devtracker.tech");
+                emailRequestVo.setReplyTo(testingSender != null ? testingSender : "noreply@devtracker.tech");
                 emailRequestVo.setSubject(subject);
                 emailRequestVo.setBody(htmlContent);
 
-                RestTemplate restTemplate = new RestTemplate();
-                HttpHeaders headers = new HttpHeaders();
-                headers.setContentType(MediaType.APPLICATION_JSON);
-                headers.add("Accept", "*/*");
+                ResponseVo response;
+                if (useResend) {
+                    response = resendEmailClient.send(emailRequestVo);
+                } else {
+                    RestTemplate restTemplate = new RestTemplate();
+                    HttpHeaders headers = new HttpHeaders();
+                    headers.setContentType(MediaType.APPLICATION_JSON);
+                    headers.add("Accept", "*/*");
 
-                HttpEntity<EmailRequestVo> entity = new HttpEntity<>(emailRequestVo, headers);
-                ResponseEntity<ResponseVo> responseEntity = restTemplate.exchange(
-                    new URI(sendNotificationUrl),
-                    HttpMethod.POST,
-                    entity,
-                    ResponseVo.class
-                );
-
-                ResponseVo response = responseEntity.getBody();
+                    HttpEntity<EmailRequestVo> entity = new HttpEntity<>(emailRequestVo, headers);
+                    ResponseEntity<ResponseVo> responseEntity = restTemplate.exchange(
+                        new URI(sendNotificationUrl),
+                        HttpMethod.POST,
+                        entity,
+                        ResponseVo.class
+                    );
+                    response = responseEntity.getBody();
+                }
                 if (response != null && "0000".equalsIgnoreCase(response.getStatusCode())) {
                     sent = true;
                     messageId = response.getOriginalMessageId() != null ? response.getOriginalMessageId() : UUID.randomUUID().toString();

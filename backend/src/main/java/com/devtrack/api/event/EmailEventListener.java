@@ -15,12 +15,14 @@ import org.springframework.web.client.RestTemplate;
 
 import com.devtrack.api.dto.EmailRequestVo;
 import com.devtrack.api.dto.ResponseVo;
+import com.devtrack.api.services.ResendEmailClient;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import java.net.URI;
 
 /**
  * Listens for EmailEvents and dispatches messages asynchronously ONLY AFTER
- * database transactions commit successfully using the external email notification API.
+ * database transactions commit successfully using Resend (or legacy notification API fallback).
  */
 @Component
 @Slf4j
@@ -32,18 +34,13 @@ public class EmailEventListener {
     @Value("${testing.mail.sender}")
     private String testingSender;
 
+    @Autowired
+    private ResendEmailClient resendEmailClient;
+
     @Async("taskExecutor")
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT, fallbackExecution = true)
     public void handleEmailEvent(EmailEvent event) {
         try {
-            if (sendNotificationUrl == null || sendNotificationUrl.isBlank() || 
-                (!sendNotificationUrl.startsWith("http://") && !sendNotificationUrl.startsWith("https://"))) {
-                log.warn("Skipping email event dispatch to {}: send.notification.url is not configured or invalid ({})", event.getRecipient(), sendNotificationUrl);
-                return;
-            }
-
-            log.info("Async dispatching email to {} | Subject: {}", event.getRecipient(), event.getSubject());
-
             EmailRequestVo emailRequestVo = new EmailRequestVo();
             emailRequestVo.setRequestId("DevTrack_" + System.currentTimeMillis());
             emailRequestVo.setTo(event.getRecipient());
@@ -51,6 +48,21 @@ public class EmailEventListener {
             emailRequestVo.setReplyTo(testingSender);
             emailRequestVo.setSubject(event.getSubject());
             emailRequestVo.setBody(event.getBody() != null ? event.getBody() : "");
+
+            if (resendEmailClient != null && resendEmailClient.isEnabled()) {
+                log.info("Async dispatching email via Resend to {} | Subject: {}", event.getRecipient(), event.getSubject());
+                ResponseVo response = resendEmailClient.send(emailRequestVo);
+                log.info("Email successfully sent via Resend to {} | MessageId: {}", event.getRecipient(), response.getOriginalMessageId());
+                return;
+            }
+
+            if (sendNotificationUrl == null || sendNotificationUrl.isBlank() ||
+                (!sendNotificationUrl.startsWith("http://") && !sendNotificationUrl.startsWith("https://"))) {
+                log.warn("Skipping email event dispatch to {}: neither Resend (RESEND_API_KEY) nor send.notification.url is configured", event.getRecipient());
+                return;
+            }
+
+            log.info("Async dispatching email to {} | Subject: {}", event.getRecipient(), event.getSubject());
 
             RestTemplate restTemplate = new RestTemplate();
             HttpHeaders headers = new HttpHeaders();

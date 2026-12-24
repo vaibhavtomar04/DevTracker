@@ -32,8 +32,11 @@ const configs: Record<string, EnvConfig> = {
     contextPath: '/devtrack',
   },
   production: {
-    hostname: typeof window !== 'undefined' ? window.location.origin : '',
-    contextPath: detectContextPath(),
+    hostname:
+      (import.meta.env.VITE_API_BASE_URL as string | undefined)?.replace(/\/+$/, '') ||
+      (typeof window !== 'undefined' ? window.location.origin : ''),
+    contextPath:
+      (import.meta.env.VITE_API_CONTEXT_PATH as string | undefined) ?? detectContextPath(),
   }
 };
 

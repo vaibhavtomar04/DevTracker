@@ -1,0 +1,77 @@
+name: Deploy Backend to Cloud Run
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "backend/**"
+      - ".github/workflows/deploy-backend.yml"
+  workflow_dispatch:
+
+env:
+  GCP_REGION: ${{ vars.GCP_REGION || 'asia-south1' }}
+  AR_REPO: ${{ vars.AR_REPO || 'devtrack' }}
+  SERVICE_NAME: ${{ vars.CLOUD_RUN_SERVICE || 'devtrack-backend' }}
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
+          service_account: ${{ secrets.GCP_SA_EMAIL }}
+
+      - name: Set up Cloud SDK
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
+
+      - name: Build and push image
+        run: |
+          IMAGE="${GCP_REGION}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${AR_REPO}/${SERVICE_NAME}:${{ github.sha }}"
+          docker build -t "$IMAGE" ./backend
+          docker push "$IMAGE"
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+
+      - name: Deploy to Cloud Run
+        uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: ${{ env.SERVICE_NAME }}
+          region: ${{ env.GCP_REGION }}
+          image: ${{ env.IMAGE }}
+          flags: >-
+            --allow-unauthenticated
+            --port=8080
+            --memory=512Mi
+            --cpu=1
+            --min-instances=0
+            --max-instances=1
+            --timeout=60
+          env_vars: |
+            DB_HOST=${{ secrets.DB_HOST }}
+            DB_PORT=${{ vars.DB_PORT || '4000' }}
+            DB_NAME=${{ vars.DB_NAME || 'devtrack' }}
+            DB_USER=${{ secrets.DB_USER }}
+            DB_PASSWORD=${{ secrets.DB_PASSWORD }}
+            DB_SSL_MODE=VERIFY_IDENTITY
+            ALLOWED_ORIGINS=${{ vars.ALLOWED_ORIGINS || 'https://devtracker.tech' }}
+            FRONTEND_BASE_URL=${{ vars.FRONTEND_BASE_URL || 'https://devtracker.tech' }}
+            BACKEND_BASE_URL=${{ vars.BACKEND_BASE_URL || 'https://api.devtracker.tech' }}
+            DEVTRACK_JWT_SECRET=${{ secrets.DEVTRACK_JWT_SECRET }}
+            DEVTRACK_MAIL_PROVIDER=resend
+            RESEND_API_KEY=${{ secrets.RESEND_API_KEY }}
+            TESTING_MAIL_SENDER=testing@devtracker.tech
+            MAIL_DEVELOPERS=developer@devtracker.tech
+            MAIL_REVIEWER=reviewer@devtracker.tech
+            MAIL_DEVOPS=devops@devtracker.tech

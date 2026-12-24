@@ -72,6 +72,9 @@ public class EmailNotificationService {
 	private String appLogoUrl;
 
 	@Autowired
+	private ResendEmailClient resendEmailClient;
+
+	@Autowired
 	private com.devtrack.api.repository.ConfigRepository configRepository;
 
 	@Value("${devtrack.mail.base-url:http://localhost:5173}")
@@ -1077,8 +1080,8 @@ public class EmailNotificationService {
 			emailRequestVo.setBody(messagebody);
 			emailRequestVo.setCc(cc != null && !cc.isBlank() ? cc.trim() : null);
 
-			String effSender = (sender != null && !sender.isBlank()) ? sender.trim() : "developer@devtrack.com";
-			String effTo = (to != null && !to.isBlank()) ? to.trim() : "reviewer@devtrack.com";
+			String effSender = (sender != null && !sender.isBlank()) ? sender.trim() : "developer@devtracker.tech";
+			String effTo = (to != null && !to.isBlank()) ? to.trim() : "reviewer@devtracker.tech";
 
 			emailRequestVo.setSender(effSender);
 			emailRequestVo.setReplyTo(effSender);
@@ -1101,6 +1104,10 @@ public class EmailNotificationService {
 	private ResponseVo callSendNotificationApi(EmailRequestVo request){
 		log.info("callSendNotificationApi {}", request);
 		try{
+			if (resendEmailClient != null && resendEmailClient.isEnabled()) {
+				return resendEmailClient.send(request);
+			}
+
 			String targetUrl = sendNotificationUrl;
 			if (targetUrl == null || targetUrl.isBlank()) {
 				targetUrl = "http://***REMOVED***/notification/sendNotification";
