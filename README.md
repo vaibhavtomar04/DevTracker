@@ -29,6 +29,26 @@
 
 ---
 
+## 🚀 Live Deployment
+
+- **App URL:** [https://www.devtracker.tech](https://www.devtracker.tech) *(apex `devtracker.tech` redirects here)*
+- **API Base URL:** [https://api.devtracker.tech/devtrack](https://api.devtracker.tech/devtrack)
+- **Webmail (Mailflare):** [https://mailflare.vaib-tomar04.workers.dev](https://mailflare.vaib-tomar04.workers.dev)
+
+### Production Stack
+
+| Layer | Service | Details |
+| --- | --- | --- |
+| **Frontend** | **Vercel** | React 19 + Vite (`frontend/` root dir, `vercel.json` redirects `/` → `/devtrack/`) |
+| **Backend API** | **Google Cloud Run** | Spring Boot 3.3.4 Docker container (`asia-southeast1`, `min-instances=0`, `512Mi`, auto-SSL) |
+| **Database** | **TiDB Cloud Starter** | MySQL-compatible serverless cluster (TLS `VERIFY_IDENTITY`, port `4000`) |
+| **DNS & Routing** | **Cloudflare DNS** | Manages `devtracker.tech`, `www`, `api`, and email records |
+| **Outbound Email** | **Resend** | Verified `devtracker.tech` domain (`testing@`, `developer@`, `reviewer@`, `devops@`) |
+| **Inbound Email / Webmail** | **Mailflare** | Serverless on Cloudflare Workers + D1 + R2 + Queues (Cloudflare Email Routing) |
+| **CI/CD** | **GitHub Actions** | Builds `backend/Dockerfile` → Artifact Registry → Cloud Run via keyless Workload Identity Federation (`.github/workflows/deploy-backend.yml`) |
+
+---
+
 ## 📋 Table of Contents
 
 - [About DevTrack 2.0](#-about-devtrack-20)
