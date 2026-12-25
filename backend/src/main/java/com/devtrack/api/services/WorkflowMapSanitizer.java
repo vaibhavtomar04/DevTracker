@@ -9,6 +9,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Component
@@ -56,7 +57,7 @@ public class WorkflowMapSanitizer implements CommandLineRunner {
                 WorkflowStep step12 = new WorkflowStep(null, devWf, "PROD_COMPLETED", "TASK", 12);
                 WorkflowStep step13 = new WorkflowStep(null, devWf, "CLOSED", "TASK", 13);
                 
-                devWf.setSteps(List.of(step1, step2, step3, step4, step5, step6, step7, step8, step9, step10, step11, step12, step13));
+                devWf.setSteps(new ArrayList<>(List.of(step1, step2, step3, step4, step5, step6, step7, step8, step9, step10, step11, step12, step13)));
                 standardWorkflow = workflowRepository.save(devWf);
                 
                 Workflow bugWf = new Workflow();
@@ -70,7 +71,7 @@ public class WorkflowMapSanitizer implements CommandLineRunner {
                 WorkflowStep bstep4 = new WorkflowStep(null, bugWf, "VERIFIED", "TESTING", 4);
                 WorkflowStep bstep5 = new WorkflowStep(null, bugWf, "CLOSED", "TASK", 5);
                 
-                bugWf.setSteps(List.of(bstep1, bstep2, bstep3, bstep4, bstep5));
+                bugWf.setSteps(new ArrayList<>(List.of(bstep1, bstep2, bstep3, bstep4, bstep5)));
                 workflowRepository.save(bugWf);
                 
                 log.info("Default workflows seeded successfully.");
