@@ -64,7 +64,14 @@ public class WebSecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        List<String> patterns = new ArrayList<>(allowedOrigins);
+        List<String> patterns = new ArrayList<>();
+        for (String origin : allowedOrigins) {
+            if (origin != null && !origin.isBlank()) {
+                patterns.add(origin.trim());
+            }
+        }
+        patterns.add("https://devtracker.tech");
+        patterns.add("https://*.devtracker.tech");
         patterns.add("http://localhost:*");
         patterns.add("http://127.0.0.1:*");
         configuration.setAllowedOriginPatterns(patterns);
