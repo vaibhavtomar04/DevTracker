@@ -32,6 +32,8 @@
 ## 🚀 Live Deployment
 
 - **App URL:** [https://www.devtracker.tech](https://www.devtracker.tech) *(apex `devtracker.tech` redirects here)*
+- **Admin console:*Username - admin@devtracker.tech  Password- !Password@123*
+- **User console:*Username - vaibhav@devtracker.tech  Password- !Password@123*
 - **API Base URL:** [https://api.devtracker.tech/devtrack](https://api.devtracker.tech/devtrack)
 - **Webmail (Mailflare):** [https://mailflare.vaib-tomar04.workers.dev](https://mailflare.vaib-tomar04.workers.dev)
 
